@@ -3,8 +3,10 @@ from PIL import Image, ImageDraw, ImageFilter
 W, H = 5120, 2880
 S = 0.25 if '--preview' in sys.argv else 1.0
 W, H = int(W*S), int(H*S)
-if os.environ.get('PORTRAIT'):
+if os.environ.get('PORTRAIT'):     # Android phone / tablet held upright
     W, H = int(os.environ.get('PW','1800')), 2400; S = float(os.environ.get('PS','0.85'))
+elif os.environ.get('LANDSCAPE'):  # Android tablet held sideways (16:10)
+    W, H = int(os.environ.get('PW','2560')), 1600; S = float(os.environ.get('PS','0.6'))
 Y, X = np.mgrid[0:H, 0:W].astype(np.float32)
 Yn, Xn = Y/H, X/W
 

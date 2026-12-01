@@ -1,19 +1,24 @@
 package io.noemata.sunwalls;
 
-import android.content.SharedPreferences;
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
-import android.graphics.Canvas;
-import android.graphics.Paint;
-import android.graphics.Rect;
-import android.os.Handler;
-import android.os.Looper;
-import android.os.SystemClock;
+import android.content.res.Configuration;
 import android.service.wallpaper.WallpaperService;
-import android.view.SurfaceHolder;
 
-import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
 
 public class SunWallpaperService extends WallpaperService {
-    @Override public Engine onCreateEngine() { return new SunEngine(this); }
+    private final List<SunEngine> engines = new ArrayList<>();
+
+    @Override public Engine onCreateEngine() {
+        SunEngine e = new SunEngine(this);
+        engines.add(e);
+        return e;
+    }
+
+    void engineDestroyed(SunEngine e) { engines.remove(e); }
+
+    @Override public void onConfigurationChanged(Configuration c) {
+        super.onConfigurationChanged(c);
+        for (SunEngine e : new ArrayList<>(engines)) e.onRotated();
+    }
 }

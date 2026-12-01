@@ -27,7 +27,7 @@ committed.
 .venv/bin/python build.py preview Meridian 19.5   # one theme at 19:30
 .venv/bin/python build.py frame Canopy 22         # one full 5K frame
 .venv/bin/python build.py mac                     # 64 frames → out/mac/*.heic  (≈ a few minutes on Apple Silicon)
-.venv/bin/python build.py android                 # portrait frames → out/android/Sunwalls.apk
+.venv/bin/python build.py android                 # portrait + landscape frames → out/android/Sunwalls.apk
 .venv/bin/python build.py all --themes Ringfall   # both, only one theme
 ```
 
@@ -61,7 +61,9 @@ To install the results:
 - **Frames and sun tags.** The 16 frames are drawn for the hours in `HOURS`. Each one is tagged with the sun
   position for that hour at the equinox, so macOS (and the Android app) shows whichever frame matches the
   real sun. That makes summer days long and winter days short and dim.
-- **Resolution.** Frames are 5120×2880 (Mac) and 1800×2400 portrait (Android, with parallax panning).
+- **Resolution.** Frames are 5120×2880 (Mac). Android gets two sets: 1800×2400 portrait for phones and upright
+  tablets, and 2560×1600 landscape (`assets/land/`) for tablets held sideways. The app picks the set that matches
+  the screen and swaps when the device rotates.
 
 ### Common tweaks
 

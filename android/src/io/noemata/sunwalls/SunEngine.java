@@ -36,6 +36,7 @@ final class SunEngine extends WallpaperService.Engine implements SharedPreferenc
         @Override public void onDestroy() {
             Prefs.get(svc).unregisterOnSharedPreferenceChangeListener(this);
             handler.removeCallbacksAndMessages(null);
+            svc.engineDestroyed(this);
             super.onDestroy();
         }
         @Override public void onSharedPreferenceChanged(SharedPreferences p, String k) { update(true); }
@@ -50,16 +51,21 @@ final class SunEngine extends WallpaperService.Engine implements SharedPreferenc
         }
         @Override public void onSurfaceDestroyed(SurfaceHolder holder) { visible = false; handler.removeCallbacksAndMessages(null); super.onSurfaceDestroyed(holder); }
 
+        /** The service forwards rotations, since a near-square surface may not change size when the device turns. */
+        void onRotated() { if (visible) update(false); }
+
         private void scheduleCheck() { if (visible) handler.postDelayed(this, CHECK_MS); }
 
         private void update(boolean force) {
             String theme = Prefs.theme(svc);
             int idx = Sun.frameFor(System.currentTimeMillis(), Prefs.lat(svc), Prefs.lon(svc));
-            String key = Prefs.asset(theme, idx);
+            boolean land = Prefs.landscape(svc, w, h);
+            String key = Prefs.asset(theme, idx, land);
             if (!force && key.equals(currentKey)) return;
             Bitmap b = load(key);
             if (b == null) return;
-            boolean fade = current != null && !force;
+            // fade between moments of the day, but swap instantly when the device rotates
+            boolean fade = current != null && !force && currentKey.startsWith("land/") == land;
             if (previous != null && previous != current) previous.recycle();
             previous = fade ? current : null;
             if (!fade && current != null) current.recycle();

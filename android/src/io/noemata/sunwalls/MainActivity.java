@@ -6,6 +6,7 @@ import android.app.WallpaperManager;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -35,6 +36,7 @@ public class MainActivity extends Activity {
     private Switch autoSwitch;
     private EditText latField, lonField;
     private Button setBtn;
+    private String previewKey = "";
     private final Button[] themeButtons = new Button[Prefs.THEMES.length];
 
     @Override protected void onCreate(Bundle b) {
@@ -113,8 +115,8 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(-1, -2); llp.topMargin = dp(12);
         panel.addView(setBtn, llp);
 
-        FrameLayout.LayoutParams plp = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
-        plp.setMargins(dp(16), 0, dp(16), dp(40));
+        FrameLayout.LayoutParams plp = new FrameLayout.LayoutParams(panelWidth(), -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        plp.bottomMargin = dp(40);
         root.addView(panel, plp);
 
         hint = new TextView(this);
@@ -132,6 +134,20 @@ public class MainActivity extends Activity {
         super.onResume();
         if (Prefs.autoLocation(this) && hasLocationPermission()) updateFromDevice();
         refresh();
+    }
+
+    /** Rotation is handled in place (see the manifest), so typed coordinates and the hidden panel survive it. */
+    @Override public void onConfigurationChanged(Configuration c) {
+        super.onConfigurationChanged(c);
+        panel.getLayoutParams().width = panelWidth();
+        panel.requestLayout();
+        refresh();
+    }
+
+    /** Full width minus margins on phones; on tablets a card that doesn't stretch across the screen. */
+    private int panelWidth() {
+        int screen = getResources().getConfiguration().screenWidthDp;
+        return dp(Math.min(screen - 32, 520));
     }
 
     @Override protected void onPause() { commitManual(); super.onPause(); }
@@ -182,9 +198,14 @@ public class MainActivity extends Activity {
         long now = System.currentTimeMillis();
         int idx = Sun.frameFor(now, lat, lon);
         double[] p = Sun.position(now, lat, lon);
-        try (InputStream in = getAssets().open(Prefs.asset(theme, idx))) {
-            preview.setImageBitmap(BitmapFactory.decodeStream(in));
-        } catch (Exception ignored) {}
+        boolean land = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+        String key = Prefs.asset(theme, idx, land);
+        if (!key.equals(previewKey)) {
+            try (InputStream in = getAssets().open(key)) {
+                preview.setImageBitmap(BitmapFactory.decodeStream(in));
+                previewKey = key;
+            } catch (Exception ignored) {}
+        }
         info.setText(String.format(Locale.US, "Sun %.0f° high, %.0f° azimuth · frame %d/16 · %.2f, %.2f",
                 p[0], p[1], idx + 1, lat, lon));
         for (int i = 0; i < themeButtons.length; i++)

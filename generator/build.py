@@ -4,7 +4,7 @@
   python3 build.py preview [Theme] [hour]   quick low-res look at one moment (default: all themes at 7:00)
   python3 build.py frame Theme hour          one full-resolution 5K frame
   python3 build.py mac                       render 16 frames x 4 themes and pack sun-tagged .heic files (macOS only)
-  python3 build.py android                   render portrait frames and rebuild Sunwalls.apk (needs the Android SDK)
+  python3 build.py android                   render portrait + landscape frames and rebuild Sunwalls.apk (needs the Android SDK)
   python3 build.py all                       mac + android
   python3 build.py suntable                  print the frame sun table for the Android app's Sun.java
 
@@ -26,11 +26,12 @@ def py(code, env=None):
     subprocess.run([sys.executable, '-c', code], cwd=SCENES, check=True, env={**os.environ, **(env or {})})
 
 
-def render_all(outdir, themes, jobs, portrait=False):
+def render_all(outdir, themes, jobs, shape=None):
+    """shape: None (5K Mac), 'portrait' (1800x2400) or 'landscape' (2560x1600, tablets)."""
     os.makedirs(outdir, exist_ok=True)
     env = {'OUT': outdir, 'NP': str(jobs)}
-    if portrait: env['PORTRAIT'] = '1'
-    print(f'Rendering {16 * len(themes)} {"portrait" if portrait else "5K"} frames into {outdir} ...', flush=True)
+    if shape: env[shape.upper()] = '1'
+    print(f'Rendering {16 * len(themes)} {shape or "5K"} frames into {outdir} ...', flush=True)
     subprocess.run([sys.executable, 'themes3.py', *themes], cwd=SCENES, check=True, env={**os.environ, **env})
 
 
@@ -73,11 +74,14 @@ def build_android(themes, jobs):
     sdk = os.environ.get('ANDROID_HOME', os.path.expanduser('~/Library/Android/sdk'))
     if not os.path.isdir(sdk): sys.exit(f'Android SDK not found at {sdk} (set ANDROID_HOME).')
     appdir = os.path.join(ROOT, '..', 'android')   # app source lives next to the generator
-    port = os.path.join(OUT, 'portrait'); render_all(port, themes, jobs, portrait=True)
-    assets = os.path.join(appdir, 'assets'); shutil.rmtree(assets, ignore_errors=True); os.makedirs(assets)
-    for f in sorted(glob.glob(os.path.join(port, '*.png'))):
-        name = os.path.basename(f)[:-4].lower() + '.jpg'
-        Image.open(f).convert('RGB').save(os.path.join(assets, name), quality=88, optimize=True)
+    assets = os.path.join(appdir, 'assets'); shutil.rmtree(assets, ignore_errors=True)
+    # portrait frames for phones (and tablets held upright), landscape frames for tablets held sideways
+    for shape, sub in [('portrait', ''), ('landscape', 'land')]:
+        src = os.path.join(OUT, shape); render_all(src, themes, jobs, shape)
+        dst = os.path.join(assets, sub); os.makedirs(dst, exist_ok=True)
+        for f in sorted(glob.glob(os.path.join(src, '*.png'))):
+            name = os.path.basename(f)[:-4].lower() + '.jpg'
+            Image.open(f).convert('RGB').save(os.path.join(dst, name), quality=88, optimize=True)
     subprocess.run(['./build.sh'], cwd=appdir, check=True, env={**os.environ})
     os.makedirs(os.path.join(OUT, 'android'), exist_ok=True)
     shutil.copy(os.path.join(appdir, 'Sunwalls.apk'), os.path.join(OUT, 'android', 'Sunwalls.apk'))

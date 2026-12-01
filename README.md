@@ -25,7 +25,7 @@ on at dusk. See [`previews/`](previews) for the full sequences.
 Grab the files from the [**latest release**](../../releases/latest):
 
 - `Ringfall.heic`, `Tidewater.heic`, `Meridian.heic`, `Canopy.heic`: macOS dynamic wallpapers, 5120×2880, 16 frames each
-- `Sunwalls.apk`: Android live wallpaper (Android 8+)
+- `Sunwalls.apk`: Android live wallpaper (Android 8+), for phones and tablets in either orientation
 
 ### macOS
 
@@ -45,7 +45,8 @@ winter days are short and dim.
 3. Optional: switch **Use my location** on, or leave it off and type your latitude and longitude. The default is Berlin.
 
 Frames switch with a slow fade, the wallpaper checks once a minute while visible, and it is always framed the same
-way as the in-app preview.
+way as the in-app preview. Tablets get dedicated 16:10 landscape frames when held sideways, and the wallpaper
+switches between portrait and landscape artwork as you rotate.
 
 ## Build it yourself
 
